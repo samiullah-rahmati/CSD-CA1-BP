@@ -27,7 +27,10 @@ jobs:
       - name: Build
         run: dotnet build --no-restore --configuration Release
 
-      - name: Run tests with coverage
+      - name: Run BDD acceptance tests
+        run: dotnet test --no-build --configuration Release --filter "Category=bdd" --logger "console;verbosity=normal"
+
+      - name: Run all tests with coverage
         run: dotnet test --no-build --configuration Release --collect:"XPlat Code Coverage" --results-directory ./TestResults
 
       - name: Restore local tools
