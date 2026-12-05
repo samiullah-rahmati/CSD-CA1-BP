@@ -40,6 +40,15 @@ jobs:
       - name: Restore packages
         run: dotnet restore
 
+      - name: Dependency vulnerability scan
+        run: |
+          dotnet list package --vulnerable --include-transitive 2>&1 | tee vulnerabilities.txt
+          if grep -q "has the following vulnerable packages" vulnerabilities.txt || ! grep -q "has no vulnerable packages" vulnerabilities.txt; then
+            echo "::error::Vulnerable dependencies found (or the scan result could not be confirmed)"
+            exit 1
+          fi
+          echo "No vulnerable packages found"
+
       - name: Build
         run: dotnet build --no-restore --no-incremental --configuration Release
 
