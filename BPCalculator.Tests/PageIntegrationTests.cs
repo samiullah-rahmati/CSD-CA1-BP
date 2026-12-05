@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
@@ -17,7 +18,7 @@ namespace BPCalculator.Tests
         {
             var response = await _client.GetAsync("/");
 
-            response.EnsureSuccessStatusCode();
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var html = await response.Content.ReadAsStringAsync();
             Assert.Contains("BP Category Calculator", html);
             Assert.Contains("Ideal Blood Pressure", html);   // default 100/60
@@ -30,7 +31,7 @@ namespace BPCalculator.Tests
         {
             var response = await _client.GetAsync(url);
 
-            response.EnsureSuccessStatusCode();
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
     }
 }
