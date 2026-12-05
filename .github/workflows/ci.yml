@@ -52,7 +52,7 @@ jobs:
 
       - name: Enforce minimum line coverage
         env:
-          MIN_COVERAGE: 80
+          MIN_COVERAGE: 95
         run: |
           COVERAGE=$(grep -m1 "Line coverage:" coverage-report/Summary.txt | sed 's/.*: //; s/%//')
           echo "Line coverage: ${COVERAGE}% (minimum ${MIN_COVERAGE}%)"
