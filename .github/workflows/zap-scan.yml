@@ -17,7 +17,7 @@ jobs:
       - name: Run ZAP baseline scan
         run: |
           mkdir -p zap-output
-          chmod 777 zap-output
+          sudo chown 1000:1000 zap-output
           docker run --rm \
             -v "$PWD/zap-output:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy:stable \
