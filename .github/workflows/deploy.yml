@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - ci/deploy-qa   # temporary: lets us test before merging; removed in the next step
+      - ci/deploy-prod   # temporary: lets us test QA and staging before merging; removed before the PR is merged
   workflow_dispatch:
 
 concurrency:
@@ -16,6 +16,7 @@ permissions:
 
 env:
   AZURE_WEBAPP_NAME: app-bpcalc-samiullah
+  AZURE_RESOURCE_GROUP: rg-csd-ca1-bp
   DOTNET_VERSION: 10.0.x
 
 jobs:
@@ -86,3 +87,101 @@ jobs:
           echo "::error::Smoke test failed: the calculator page was not served within 3 minutes"
           head -c 600 page.html || true
           exit 1
+
+  deploy-staging:
+    name: Deploy to staging
+    needs: deploy-qa
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://app-bpcalc-samiullah-staging.azurewebsites.net
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Download release package
+        uses: actions/download-artifact@v4
+        with:
+          name: bp-release
+          path: ./publish
+
+      - name: Azure login (OIDC, no stored password)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy to the staging slot
+        uses: azure/webapps-deploy@02a81bead70021f5284939794bcec79c271ab383 # v3.0.8
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          slot-name: staging
+          package: ./publish
+
+      - name: Smoke test
+        run: |
+          URL=https://app-bpcalc-samiullah-staging.azurewebsites.net/
+          for attempt in $(seq 1 18); do
+            if curl --fail --silent --show-error --output page.html "$URL" && grep -q "BP Category Calculator" page.html; then
+              echo "Smoke test passed on attempt $attempt: the calculator page is served"
+              exit 0
+            fi
+            echo "Attempt $attempt: the calculator is not being served yet, waiting 10 seconds"
+            sleep 10
+          done
+          echo "::error::Smoke test failed: the calculator page was not served within 3 minutes"
+          head -c 600 page.html || true
+          exit 1
+
+  release-production:
+    name: Release to production (blue/green swap)
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://app-bpcalc-samiullah.azurewebsites.net
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Azure login (OIDC, no stored password)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Swap staging into production
+        run: |
+          az webapp deployment slot swap \
+            --name "$AZURE_WEBAPP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --slot staging \
+            --target-slot production
+
+      - name: Smoke test production
+        id: smoke
+        run: |
+          URL=https://app-bpcalc-samiullah.azurewebsites.net/
+          for attempt in $(seq 1 18); do
+            if curl --fail --silent --show-error --output page.html "$URL" && grep -q "BP Category Calculator" page.html; then
+              echo "Smoke test passed on attempt $attempt: production serves the calculator"
+              exit 0
+            fi
+            echo "Attempt $attempt: production is not serving the calculator yet, waiting 10 seconds"
+            sleep 10
+          done
+          echo "::error::Production smoke test failed"
+          head -c 600 page.html || true
+          exit 1
+
+      - name: Roll back (swap again) if the production smoke test failed
+        if: failure() && steps.smoke.outcome == 'failure'
+        run: |
+          echo "Rolling back: swapping the previous version back into production"
+          az webapp deployment slot swap \
+            --name "$AZURE_WEBAPP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --slot staging \
+            --target-slot production
