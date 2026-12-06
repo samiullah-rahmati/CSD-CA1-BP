@@ -1,0 +1,37 @@
+name: ZAP security scan
+
+# Manual only for now: run it from the Actions tab.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zap-baseline:
+    name: ZAP baseline scan (staging)
+    runs-on: ubuntu-latest
+    env:
+      TARGET_URL: https://app-bpcalc-samiullah-staging.azurewebsites.net
+    steps:
+      - name: Run ZAP baseline scan
+        run: |
+          mkdir -p zap-output
+          chmod 777 zap-output
+          docker run --rm \
+            -v "$PWD/zap-output:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t "$TARGET_URL" -r zap-report.html -J zap-report.json -I
+
+      - name: Summarise alerts
+        run: |
+          echo "### ZAP baseline alerts for $TARGET_URL" >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.site[].alerts[] | "- **\(.riskdesc)**: \(.name) (\(.count) instances)"' zap-output/zap-report.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-report
+          path: zap-output/
+          if-no-files-found: ignore
