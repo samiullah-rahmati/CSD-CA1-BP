@@ -1,0 +1,80 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+      - ci/deploy-qa   # temporary: lets us test before merging; removed in the next step
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AZURE_WEBAPP_NAME: app-bpcalc-samiullah
+  DOTNET_VERSION: 10.0.x
+
+jobs:
+  build:
+    name: Build release package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Publish release package
+        run: dotnet publish BPCalculator/BPCalculator.csproj --configuration Release --output ./publish
+
+      - name: Upload release package
+        uses: actions/upload-artifact@v4
+        with:
+          name: bp-release
+          path: ./publish
+          if-no-files-found: error
+
+  deploy-qa:
+    name: Deploy to QA
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: qa
+      url: https://app-bpcalc-samiullah-qa.azurewebsites.net
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Download release package
+        uses: actions/download-artifact@v4
+        with:
+          name: bp-release
+          path: ./publish
+
+      - name: Azure login (OIDC, no stored password)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy to the qa slot
+        uses: azure/webapps-deploy@02a81bead70021f5284939794bcec79c271ab383 # v3.0.8
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          slot-name: qa
+          package: ./publish
+
+      - name: Smoke test
+        run: |
+          curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors \
+            --output page.html https://app-bpcalc-samiullah-qa.azurewebsites.net/
+          grep -q "BP Category Calculator" page.html
+          echo "Smoke test passed: the calculator page is served"
