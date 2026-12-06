@@ -133,9 +133,35 @@ jobs:
           head -c 600 page.html || true
           exit 1
 
+  e2e-staging:
+    name: End-to-end tests on staging
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Build end-to-end tests
+        run: dotnet build BPCalculator.E2ETests/BPCalculator.E2ETests.csproj --configuration Release
+
+      - name: Install Playwright browser
+        run: pwsh BPCalculator.E2ETests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Run end-to-end tests
+        env:
+          BASE_URL: https://app-bpcalc-samiullah-staging.azurewebsites.net
+        run: dotnet test BPCalculator.E2ETests/BPCalculator.E2ETests.csproj --no-build --configuration Release --logger "console;verbosity=normal"
+
   release-production:
     name: Release to production (blue/green swap)
-    needs: deploy-staging
+    needs: e2e-staging
     runs-on: ubuntu-latest
     environment:
       name: production
