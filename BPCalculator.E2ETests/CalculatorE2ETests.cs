@@ -31,7 +31,7 @@ namespace BPCalculator.E2ETests
         [InlineData("85", "55", "Low Blood Pressure")]
         [InlineData("100", "60", "Ideal Blood Pressure")]
         [InlineData("120", "70", "Pre-High Blood Pressure")]
-        [InlineData("150", "85", "Low Blood Pressure")]
+        [InlineData("150", "85", "High Blood Pressure")]
         public async Task SubmittingAReading_ShowsTheExpectedCategory(string systolic, string diastolic, string expected)
         {
             await EnterReading(systolic, diastolic);
