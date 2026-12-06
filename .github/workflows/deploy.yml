@@ -159,9 +159,36 @@ jobs:
           BASE_URL: https://app-bpcalc-samiullah-staging.azurewebsites.net
         run: dotnet test BPCalculator.E2ETests/BPCalculator.E2ETests.csproj --no-build --configuration Release --logger "console;verbosity=normal"
 
+  performance-staging:
+      name: Performance test on staging
+      needs: e2e-staging
+      runs-on: ubuntu-latest
+      permissions:
+        contents: read
+      steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up k6
+        uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+
+      - name: Run k6 load test
+        env:
+          BASE_URL: https://app-bpcalc-samiullah-staging.azurewebsites.net
+          P95_MS: 1000
+        run: k6 run --summary-export=k6-summary.json performance/load-test.js
+
+      - name: Upload k6 summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-summary
+          path: k6-summary.json
+          if-no-files-found: ignore
+
   release-production:
     name: Release to production (blue/green swap)
-    needs: e2e-staging
+    needs: performance-staging
     runs-on: ubuntu-latest
     environment:
       name: production
