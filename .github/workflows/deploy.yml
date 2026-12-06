@@ -74,7 +74,15 @@ jobs:
 
       - name: Smoke test
         run: |
-          curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors \
-            --output page.html https://app-bpcalc-samiullah-qa.azurewebsites.net/
-          grep -q "BP Category Calculator" page.html
-          echo "Smoke test passed: the calculator page is served"
+          URL=https://app-bpcalc-samiullah-qa.azurewebsites.net/
+          for attempt in $(seq 1 18); do
+            if curl --fail --silent --show-error --output page.html "$URL" && grep -q "BP Category Calculator" page.html; then
+              echo "Smoke test passed on attempt $attempt: the calculator page is served"
+              exit 0
+            fi
+            echo "Attempt $attempt: the calculator is not being served yet, waiting 10 seconds"
+            sleep 10
+          done
+          echo "::error::Smoke test failed: the calculator page was not served within 3 minutes"
+          head -c 600 page.html || true
+          exit 1
