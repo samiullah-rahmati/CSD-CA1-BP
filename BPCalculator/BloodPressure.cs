@@ -57,5 +57,14 @@ namespace BPCalculator
                 return BPCategory.Ideal;
             }
         }
+
+        // short, general advice for the calculated category
+        public string Advice => Category switch
+        {
+            BPCategory.Low => "Low readings are often harmless, but see a doctor if you feel dizzy or unwell.",
+            BPCategory.Ideal => "Your blood pressure is in the ideal range. Keep up your healthy habits.",
+            BPCategory.PreHigh => "Your blood pressure is slightly raised. Re-check it regularly and consider lifestyle changes.",
+            _ => "Your blood pressure is high. Please consult a doctor."
+        };
     }
 }
