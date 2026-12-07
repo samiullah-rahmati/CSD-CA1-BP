@@ -35,3 +35,16 @@ Feature: Blood pressure category
       | 191      | 60        | rejected |
       | 120      | 39        | rejected |
       | 120      | 101       | rejected |
+
+  Scenario Outline: Advice is shown for each category
+    Given my systolic pressure is <systolic>
+    And my diastolic pressure is <diastolic>
+    When I calculate my blood pressure category
+    Then the advice should mention "<advice>"
+
+    Examples:
+      | systolic | diastolic | advice                |
+      | 85       | 55        | dizzy or unwell       |
+      | 100      | 60        | ideal range           |
+      | 125      | 75        | Re-check it regularly |
+      | 150      | 95        | consult a doctor      |

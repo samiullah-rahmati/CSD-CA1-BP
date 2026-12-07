@@ -49,6 +49,12 @@ namespace BPCalculator.Tests.StepDefinitions
             Assert.Equal(outcome == "accepted", _isValid);
         }
 
+        [Then("the advice should mention {string}")]
+        public void ThenTheAdviceShouldMention(string expected)
+        {
+            Assert.Contains(expected, _bp.Advice);
+        }
+
         // Reads the text from the [Display(Name = ...)] attribute on the enum value
         private static string DisplayName(BPCategory category)
         {
