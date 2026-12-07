@@ -108,7 +108,7 @@ namespace BPCalculator.Tests.Features
         
         private static global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages InitializeCucumberMessages()
         {
-            return new global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages("Features/BloodPressureCategory.feature.ndjson", 16);
+            return new global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages("Features/BloodPressureCategory.feature.ndjson", 20);
         }
         
         async global::System.Threading.Tasks.Task global::Xunit.IAsyncLifetime.InitializeAsync()
@@ -225,6 +225,50 @@ namespace BPCalculator.Tests.Features
 #line hidden
 #line 28
     await testRunner.ThenAsync(string.Format("the reading should be {0}", result), ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableTheoryAttribute(DisplayName="Advice is shown for each category")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Blood pressure category")]
+        [global::Xunit.TraitAttribute("Description", "Advice is shown for each category")]
+        [global::Xunit.InlineDataAttribute("85", "55", "dizzy or unwell", "14", new string[0])]
+        [global::Xunit.InlineDataAttribute("100", "60", "ideal range", "15", new string[0])]
+        [global::Xunit.InlineDataAttribute("125", "75", "Re-check it regularly", "16", new string[0])]
+        [global::Xunit.InlineDataAttribute("150", "95", "consult a doctor", "17", new string[0])]
+        public async global::System.Threading.Tasks.Task AdviceIsShownForEachCategory(string systolic, string diastolic, string advice, string @__pickleIndex, string[] exampleTags)
+        {
+            string[] tagsOfScenario = exampleTags;
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            argumentsOfScenario.Add("systolic", systolic);
+            argumentsOfScenario.Add("diastolic", diastolic);
+            argumentsOfScenario.Add("advice", advice);
+            string pickleIndex = @__pickleIndex;
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Advice is shown for each category", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 39
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 40
+    await testRunner.GivenAsync(string.Format("my systolic pressure is {0}", systolic), ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 41
+    await testRunner.AndAsync(string.Format("my diastolic pressure is {0}", diastolic), ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 42
+    await testRunner.WhenAsync("I calculate my blood pressure category", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 43
+    await testRunner.ThenAsync(string.Format("the advice should mention \"{0}\"", advice), ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();
