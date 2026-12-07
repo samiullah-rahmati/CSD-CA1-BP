@@ -35,7 +35,22 @@ namespace BPCalculator
             else
             {
                 app.UseExceptionHandler("/Error");
+                app.UseHsts();
             }
+
+            // Security headers on every response (found missing by the OWASP ZAP scan)
+            app.Use(async (context, next) =>
+            {
+                var headers = context.Response.Headers;
+                headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+                headers["X-Frame-Options"] = "DENY";
+                headers["X-Content-Type-Options"] = "nosniff";
+                headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+                headers["Cross-Origin-Opener-Policy"] = "same-origin";
+                headers["Cross-Origin-Embedder-Policy"] = "require-corp";
+                headers["Cross-Origin-Resource-Policy"] = "same-origin";
+                await next();
+            });
 
             app.UseStaticFiles();
 
