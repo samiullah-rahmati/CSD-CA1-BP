@@ -188,7 +188,7 @@ jobs:
 
   release-production:
     name: Release to production (blue/green swap)
-    needs: performance-staging
+    needs: security-staging
     runs-on: ubuntu-latest
     environment:
       name: production
@@ -237,3 +237,42 @@ jobs:
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --slot staging \
             --target-slot production
+  security-staging:
+    name: Security scan (ZAP) on staging
+    needs: performance-staging
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      TARGET_URL: https://app-bpcalc-samiullah-staging.azurewebsites.net
+    steps:
+      - name: Run ZAP baseline scan
+        run: |
+          mkdir -p zap-output
+          sudo chown 1000:1000 zap-output
+          docker run --rm \
+            -v "$PWD/zap-output:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t "$TARGET_URL" -r zap-report.html -J zap-report.json -I
+
+      - name: Summarise alerts
+        run: |
+          echo "### ZAP baseline alerts for $TARGET_URL" >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.site[].alerts[] | "- **\(.riskdesc)**: \(.name) (\(.count) instances)"' zap-output/zap-report.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail on Medium or High alerts
+        run: |
+          count=$(jq '[.site[].alerts[] | select((.riskcode | tonumber) >= 2)] | length' zap-output/zap-report.json)
+          echo "Medium or High alerts: $count"
+          if [ "$count" -gt 0 ]; then
+            echo "::error::ZAP found $count Medium or High alerts. Blocking release."
+            exit 1
+          fi
+
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-report
+          path: zap-output/
+          if-no-files-found: ignore
