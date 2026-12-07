@@ -29,6 +29,12 @@ namespace BPCalculator.Pages
         // POST, validate
         public IActionResult OnPost()
         {
+            // a malformed POST without a reading would crash with HTTP 500 (null reference)
+            if (BP == null)
+            {
+                return BadRequest();
+            }
+
             // extra validation
             if (!(BP.Systolic > BP.Diastolic))
             {
