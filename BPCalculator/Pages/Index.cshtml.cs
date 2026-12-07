@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using System.Collections.Generic;
+using Microsoft.ApplicationInsights;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 // page model
@@ -7,6 +9,14 @@ namespace BPCalculator.Pages
 {
     public class BloodPressureModel : PageModel
     {
+        private readonly TelemetryClient _telemetry;
+
+        // Optional: only available when Application Insights is configured
+        public BloodPressureModel(TelemetryClient telemetry = null)
+        {
+            _telemetry = telemetry;
+        }
+
         [BindProperty]                              // bound on POST
         public BloodPressure BP { get; set; }
 
@@ -24,6 +34,16 @@ namespace BPCalculator.Pages
             {
                 ModelState.AddModelError("", "Systolic must be greater than Diastolic");
             }
+
+            // telemetry: record the category only, never the readings (health data)
+            if (ModelState.IsValid)
+            {
+                _telemetry?.TrackEvent("BloodPressureCalculated", new Dictionary<string, string>
+                {
+                    ["Category"] = BP.Category.ToString()
+                });
+            }
+
             return Page();
         }
     }

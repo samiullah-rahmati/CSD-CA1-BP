@@ -27,6 +27,12 @@ namespace BPCalculator
 
             // Mark the antiforgery cookie Secure when the request is HTTPS (ZAP finding)
             services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
+
+            // Send telemetry to Application Insights only when a connection string is configured (Azure)
+            if (!string.IsNullOrEmpty(Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
+            {
+                services.AddApplicationInsightsTelemetry();
+            }
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
