@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
@@ -8,10 +9,12 @@ namespace BPCalculator.Tests
 {
     public class SecurityHeadersTests : IClassFixture<WebApplicationFactory<Program>>
     {
+        private readonly WebApplicationFactory<Program> _factory;
         private readonly HttpClient _client;
 
         public SecurityHeadersTests(WebApplicationFactory<Program> factory)
         {
+            _factory = factory;
             _client = factory.CreateClient();
         }
 
@@ -27,6 +30,22 @@ namespace BPCalculator.Tests
             Assert.Equal("DENY", GetHeader(response, "X-Frame-Options"));
             Assert.Equal("same-origin", GetHeader(response, "Cross-Origin-Resource-Policy"));
             Assert.Contains("frame-ancestors 'none'", GetHeader(response, "Content-Security-Policy"));
+        }
+
+        [Fact]
+        public async Task HomePage_OverHttps_AntiforgeryCookieIsSecureAndHttpOnly()
+        {
+            var httpsClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost")
+            });
+
+            var response = await httpsClient.GetAsync("/");
+
+            var cookie = response.Headers.GetValues("Set-Cookie")
+                .Single(c => c.StartsWith(".AspNetCore.Antiforgery", StringComparison.Ordinal));
+            Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
         }
 
         private static string GetHeader(HttpResponseMessage response, string name)
